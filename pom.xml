@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>io.github.zackfairts.msf</groupId>
+    <artifactId>msf-starrocks-launcher-parent</artifactId>
+    <version>1.0.0-SNAPSHOT</version>
+    <packaging>pom</packaging>
+    <name>Launchers for MySQL/Kafka to StarRocks jobs on Amazon Managed Service for Apache Flink</name>
+
+    <modules>
+        <module>launcher-common</module>
+        <module>cdc-yaml-launcher</module>
+        <module>flink-sql-launcher</module>
+    </modules>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- Managed Service for Apache Flink 1.20 runs on Java 11. -->
+        <maven.compiler.release>11</maven.compiler.release>
+        <flink.version>1.20.3</flink.version>
+        <!-- must match what Flink 1.20.3 ships (flink-parent 1.20.3) -->
+        <flink.shaded.jackson.version>2.14.2-17.0</flink.shaded.jackson.version>
+        <flink.cdc.version>3.7.0-1.20</flink.cdc.version>
+        <flink.kafka.version>3.4.0-1.20</flink.kafka.version>
+        <starrocks.connector.version>1.2.17_flink-1.20</starrocks.connector.version>
+        <!-- 2.3.4 is the last release compiled for Java 8; 2.3.5 and later need Java 17, MSF FLINK-1_20 runs Java 11. -->
+        <msk.iam.version>2.3.4</msk.iam.version>
+        <mysql.jdbc.version>8.4.0</mysql.jdbc.version>
+        <aws.sdk.version>2.60.1</aws.sdk.version>
+        <msf.runtime.version>1.2.0</msf.runtime.version>
+        <junit.version>5.13.1</junit.version>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>software.amazon.awssdk</groupId>
+                <artifactId>bom</artifactId>
+                <version>${aws.sdk.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>io.github.zackfairts.msf</groupId>
+                <artifactId>launcher-common</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <dependencies>
+        <!-- Provided by the Managed Service for Apache Flink runtime. -->
+        <dependency>
+            <groupId>org.apache.flink</groupId>
+            <artifactId>flink-streaming-java</artifactId>
+            <version>${flink.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.flink</groupId>
+            <artifactId>flink-clients</artifactId>
+            <version>${flink.version}</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.flink</groupId>
+            <artifactId>flink-shaded-jackson</artifactId>
+            <version>${flink.shaded.jackson.version}</version>
+            <scope>provided</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>${junit.version}</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <version>3.14.1</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>3.5.3</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-shade-plugin</artifactId>
+                    <version>3.6.1</version>
+                    <configuration>
+                        <createDependencyReducedPom>false</createDependencyReducedPom>
+                        <filters>
+                            <filter>
+                                <artifact>*:*</artifact>
+                                <excludes>
+                                    <exclude>META-INF/*.SF</exclude>
+                                    <exclude>META-INF/*.DSA</exclude>
+                                    <exclude>META-INF/*.RSA</exclude>
+                                    <exclude>module-info.class</exclude>
+                                </excludes>
+                            </filter>
+                        </filters>
+                        <artifactSet>
+                            <excludes>
+                                <!-- Logging is provided by the Flink runtime. -->
+                                <exclude>org.slf4j:*</exclude>
+                                <exclude>org.apache.logging.log4j:*</exclude>
+                                <exclude>log4j:*</exclude>
+                                <exclude>ch.qos.logback:*</exclude>
+                            </excludes>
+                        </artifactSet>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-enforcer-plugin</artifactId>
+                    <version>3.5.0</version>
+                    <dependencies>
+                        <dependency>
+                            <groupId>org.codehaus.mojo</groupId>
+                            <artifactId>extra-enforcer-rules</artifactId>
+                            <version>1.10.0</version>
+                        </dependency>
+                    </dependencies>
+                    <executions>
+                        <execution>
+                            <!-- MSF FLINK-1_20 runs Java 11: a dependency compiled for a newer Java fails only at run time. -->
+                            <id>java-11-bytecode</id>
+                            <goals>
+                                <goal>enforce</goal>
+                            </goals>
+                            <configuration>
+                                <rules>
+                                    <enforceBytecodeVersion>
+                                        <maxJdkVersion>11</maxJdkVersion>
+                                        <ignoredScopes>
+                                            <ignoredScope>test</ignoredScope>
+                                        </ignoredScopes>
+                                    </enforceBytecodeVersion>
+                                </rules>
+                            </configuration>
+                        </execution>
+                    </executions>
+                </plugin>
+                <plugin>
+                    <groupId>org.codehaus.mojo</groupId>
+                    <artifactId>exec-maven-plugin</artifactId>
+                    <version>3.5.0</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+    </build>
+</project>

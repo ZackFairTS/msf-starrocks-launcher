@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light">
+<title>Kafka（MSK）→ StarRocks 的 Flink SQL 作业 ｜ 启动器 JAR 使用说明</title>
+<meta name="description" content="用启动器 JAR 在 Amazon Managed Service for Apache Flink 上运行 Kafka（MSK）到 StarRocks 的 Flink SQL 作业：JAR 的用法和控制台提交步骤，附 JAR 下载。">
+<style>
+:root{--ink:#1b2a26;--muted:#566860;--line:#dfe5e0;--soft:#f4f7f5;--green:#145840;--green-soft:#eaf4ee;--orange:#8a4a1f;--orange-soft:#fbf3ea;--mono:'IBM Plex Mono','DejaVu Sans Mono',monospace;--sans:'Source Sans 3','Noto Sans CJK SC','PingFang SC','Microsoft YaHei',sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:16px}body{margin:0;background:#fff;color:var(--ink);font:16px/1.75 var(--sans)}
+.layout{display:grid;grid-template-columns:272px minmax(0,1fr);max-width:1440px;margin:0 auto}
+aside.toc{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;padding:30px 14px 40px 22px;border-right:1px solid var(--line);background:#fff}
+.toc-title{font-size:.8rem;font-weight:700;letter-spacing:.08em;color:var(--muted);margin:0 0 10px 10px}
+.toc a{display:block;color:var(--ink);text-decoration:none;padding:5px 10px;border-left:3px solid transparent;border-radius:0 4px 4px 0;font-size:.93rem;line-height:1.45}
+.toc a.l1{font-weight:650;margin-top:8px}.toc a.l2{padding-left:24px;font-size:.87rem;color:var(--muted)}
+.toc a:hover{background:var(--soft)}.toc a.active{border-left-color:var(--green);background:var(--green-soft);color:var(--green)}
+.shell{min-width:0;max-width:1120px;padding:28px 40px 90px}
+header h1{font-size:2.05rem;line-height:1.25;margin:10px 0 10px}header h1 em{font-style:normal;color:var(--green)}header p{max-width:78ch;color:var(--muted);margin:0 0 16px}
+dl.meta{display:grid;grid-template-columns:max-content 1fr;gap:2px 18px;font-size:.92rem;margin:0 0 26px;padding:14px 18px;background:#fff;border:1px solid var(--line);border-radius:6px}dl.meta dt{color:var(--muted)}dl.meta dd{margin:0}
+h2{font-size:1.5rem;margin:48px 0 10px;padding-top:16px;border-top:2px solid var(--ink)}h3{font-size:1.12rem;margin:30px 0 8px}
+p{margin:10px 0;max-width:86ch}ul,ol{max-width:86ch;padding-left:1.3em}li{margin:5px 0}a{color:var(--green)}
+code{font:.88em var(--mono);background:var(--soft);border:1px solid var(--line);padding:0 5px;border-radius:3px}
+pre{background:var(--soft);color:var(--ink);border:1px solid var(--line);padding:14px 16px;border-radius:6px;overflow:auto;font:13px/1.6 var(--mono);margin:12px 0}pre code{background:none;border:0;padding:0;color:inherit;font:inherit}pre .hl{display:inline-block;width:100%;background:#d9eddf;box-shadow:-16px 0 0 #d9eddf,16px 0 0 #d9eddf}
+.points{list-style:none;padding:0;margin:18px 0;counter-reset:f;max-width:none}.points li{counter-increment:f;position:relative;padding:12px 0 12px 46px;border-bottom:1px solid var(--line);margin:0}.points li:before{content:counter(f);position:absolute;left:0;top:12px;width:30px;height:30px;border-radius:50%;background:var(--green);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:.9rem}
+.warn{border-left:4px solid var(--orange);background:var(--orange-soft);padding:12px 16px;margin:16px 0;max-width:92ch;border-radius:0 6px 6px 0}.warn p{margin:4px 0}.warn b{color:var(--orange)}
+.note{border-left:4px solid var(--green);background:var(--green-soft);padding:12px 16px;margin:16px 0;max-width:92ch;border-radius:0 6px 6px 0}.note p{margin:4px 0}
+figure.shot{margin:16px 0 22px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:8px;box-shadow:0 1px 3px rgba(20,40,30,.06)}figure.shot img{display:block;width:100%;height:auto;border:1px solid var(--line)}figure.shot.narrow{max-width:560px}figure.shot figcaption{font-size:.88rem;color:var(--muted);padding:8px 6px 2px}
+.tablebox{overflow:auto;margin:12px 0}table{border-collapse:collapse;width:100%;font-size:.93rem;background:#fff}th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}th{background:var(--soft);font-weight:650}
+.step{display:inline-block;background:var(--green);color:#fff;font:700 .8rem var(--mono);padding:1px 8px;border-radius:10px;margin-right:8px;vertical-align:2px}
+.small{font-size:.88rem;color:var(--muted)}
+.flow{display:grid;grid-template-columns:1fr auto 1.25fr auto 1fr;gap:10px;align-items:stretch;margin:18px 0 6px;max-width:980px}
+.flow .box{border:1px solid var(--line);border-radius:6px;padding:12px 14px;background:var(--soft)}.flow .box.main{background:var(--green-soft);border-color:#c5dfce}
+.flow .box b{display:block;font-size:1rem}.flow .box span{display:block;font-size:.86rem;color:var(--muted);line-height:1.5;margin-top:2px}
+.flow .arrow{align-self:center;color:var(--green);font-size:1.4rem;font-weight:700}
+.feeds{max-width:980px;font-size:.9rem;color:var(--muted);border:1px dashed var(--line);border-radius:6px;padding:8px 14px;margin:0 0 14px}
+.download{border:1px solid #c5dfce;border-left:5px solid var(--green);background:var(--green-soft);border-radius:6px;padding:16px 20px;margin:14px 0}
+.download .file{font:700 1.02rem var(--mono);word-break:break-all}.download .btn{display:inline-block;margin:10px 0 8px;background:var(--green);color:#fff;text-decoration:none;font-weight:650;padding:7px 18px;border-radius:5px}
+.download .btn:hover{background:#0f4532}.download dl{display:grid;grid-template-columns:max-content 1fr;gap:2px 16px;margin:6px 0 0;font-size:.9rem}.download dt{color:var(--muted)}.download dd{margin:0;word-break:break-all}
+.check td:first-child{white-space:nowrap;font-weight:650}
+details{border:1px solid var(--line);border-radius:6px;padding:8px 14px;margin:14px 0;max-width:none}details summary{cursor:pointer;font-weight:650;color:var(--green)}details[open] summary{margin-bottom:6px}
+@media (max-width:920px){.layout{display:block}aside.toc{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);padding:18px 16px}.shell{padding:20px 18px 70px}.flow{grid-template-columns:1fr}.flow .arrow{justify-self:center;transform:rotate(90deg)}}
+@media print{aside.toc{display:none}.layout{display:block}figure.shot,pre,.warn,.note,.download{break-inside:avoid}}
+</style></head><body><div class="layout"><aside class="toc"><div class="toc-title">目录</div><nav aria-label="目录"><a class="l1" href="#download">1　下载</a><a class="l1" href="#usage">2　JAR 怎么用</a><a class="l2" href="#usage-props">运行时属性</a><a class="l2" href="#usage-sql">SQL 脚本</a><a class="l2" href="#usage-secrets">密钥</a><a class="l1" href="#prep">3　提交前的准备</a><a class="l1" href="#submit">4　在控制台提交作业</a><a class="l2" href="#submit-create">4.1 创建应用</a><a class="l2" href="#submit-config">4.2 填配置</a><a class="l2" href="#submit-run">4.3 运行</a><a class="l1" href="#verify">5　确认数据在写入</a><a class="l1" href="#update">6　修改 SQL、停止和启动</a></nav></aside><main class="shell">
+<header><h1>Kafka（MSK）→ StarRocks 的 Flink SQL 作业<br><em>启动器 JAR 使用说明</em></h1>
+<p>用一个固定的启动器 JAR，在 Amazon Managed Service for Apache Flink（下文简称 MSF）上运行 Flink SQL 脚本，把 Kafka（Amazon MSK）的数据实时写入 StarRocks。本文说明 JAR 怎么用，以及怎样在 MSF 控制台提交作业。</p></header>
+<dl class="meta"><dt>运行环境</dt><dd>MSF · Apache Flink 1.20</dd>
+<dt>已验证</dt><dd>Amazon MSK（Kafka 3.9）→ StarRocks 4.1.9 存算分离、主键表</dd>
+<dt>文档日期</dt><dd>2026-12-11</dd></dl>
+
+<section id="download"><h2>1　下载</h2>
+<div class="download"><div class="file">flink-sql-launcher-1.20.3-1379ad01.jar</div>
+<a class="btn" href="https://github.com/ZackFairTS/msf-starrocks-launcher/releases/download/v1.0.0/flink-sql-launcher-1.20.3-1379ad01.jar" download>下载启动器 JAR（76.0 MB）</a>
+<dl><dt>大小</dt><dd>79,702,082 字节</dd><dt>SHA-256</dt><dd><code>1379ad011bf674261fc4e5d15764adfc2a8c128dcb6d0c6814f4bedf5ceb610d</code></dd></dl></div>
+<p>示例文件：<a href="downloads/demo-order-events.sql" download><code>demo-order-events.sql</code></a>（示例 SQL 脚本）、<a href="downloads/msf-service-role-policy.json" download><code>msf-service-role-policy.json</code></a>（MSF 服务角色的权限策略模板）。</p>
+</section>
+
+<section id="usage"><h2>2　JAR 怎么用</h2>
+<p>JAR 是固定的，不需要修改或重新打包。每个作业是一份放在 S3 上的 SQL 脚本；MSF 应用通过几行<b>运行时属性</b>告诉 JAR 去哪里读脚本、用哪些密钥。应用启动时，JAR 读取脚本，把里面的占位符换成 Secrets Manager 里的值，然后提交为一个 Flink 作业。</p>
+<h3 id="usage-props">运行时属性</h3>
+<div class="tablebox"><table><thead><tr><th>组 ID</th><th>键</th><th>必填</th><th>值</th></tr></thead><tbody>
+<tr><td rowspan="3"><code>SqlJob</code></td><td><code>bucket</code></td><td>是</td><td>SQL 脚本所在的桶名（不带 <code>s3://</code>）</td></tr>
+<tr><td><code>key</code></td><td>是</td><td>SQL 脚本的对象键，例如 <code>jobs/demo-order-events.sql</code></td></tr>
+<tr><td><code>versionId</code></td><td>否</td><td>脚本的 S3 版本 ID，只在桶开启了版本控制时填，见下表</td></tr>
+<tr><td><code>SecretValues</code></td><td><code>secretIds</code></td><td>脚本有占位符时必填</td><td>Secrets Manager 密钥的名称或 ARN，多个用逗号分隔</td></tr></tbody></table></div>
+<p class="small">组 ID 和键按表里的大小写填写。作业的并行度跟随 MSF 应用的并行度设置。</p>
+<p><code>versionId</code> 填不填，取决于桶有没有开版本控制（S3 控制台 → 桶 →「属性」→「存储桶版本控制」）：</p>
+<div class="tablebox"><table><thead><tr><th>桶的版本控制</th><th>怎么填</th><th>以后换脚本</th></tr></thead><tbody>
+<tr><td>已开启（推荐）</td><td>填 <code>versionId</code>：S3 控制台打开脚本对象 →「版本」页签，复制当前版本的「版本 ID」</td><td>同名上传新脚本，把 <code>versionId</code> 改成新版本 ID</td></tr>
+<tr><td>没开启，或不想用版本 ID</td><td><b>不加 <code>versionId</code> 这一行</b>，只填 3 行</td><td>新脚本用新文件名上传（如 <code>…-v2.sql</code>），把 <code>key</code> 改成新文件名</td></tr></tbody></table></div>
+<ul class="small">
+<li>没开版本控制的桶填了 <code>versionId</code>，或者版本 ID 填错，应用起不来，日志里是 <code>Cannot read job definition s3://…</code>，3–4 分钟后回到「就绪」。</li>
+<li>不填 <code>versionId</code> 时，<b>不要覆盖应用正在用的那个文件</b>：应用每次重启（更新、扩缩、MSF 维护）都会重新读脚本，覆盖后的新脚本会在某次重启时悄悄生效。每个版本用一个新文件名，旧文件留着用来回滚。</li>
+</ul>
+<h3 id="usage-sql">SQL 脚本</h3>
+<p>标准的 Flink SQL：一张 Kafka 源表、一张 StarRocks 结果表、一条 <code>INSERT</code>。地址和密码写成占位符 <code>${secret_values.名称}</code>（高亮的行）：</p>
+<pre><code>-- Kafka（MSK）里的订单事件，实时写入 StarRocks 主键表
+CREATE TEMPORARY TABLE order_events_src (
+  orderId   STRING,
+  userId    BIGINT,
+  sku       STRING,
+  amount    DECIMAL(10, 2),
+  status    STRING,
+  city      STRING,
+  eventTime BIGINT
+) WITH (
+  &#x27;connector&#x27; = &#x27;kafka&#x27;,
+  &#x27;topic&#x27; = &#x27;demo-order-events&#x27;,
+<span class="hl">  &#x27;properties.bootstrap.servers&#x27; = &#x27;${secret_values.kafka_servers}&#x27;,</span>
+  &#x27;properties.group.id&#x27; = &#x27;demo_order_events_to_sr&#x27;,
+  &#x27;scan.startup.mode&#x27; = &#x27;group-offsets&#x27;,
+  &#x27;properties.auto.offset.reset&#x27; = &#x27;earliest&#x27;,
+  &#x27;format&#x27; = &#x27;json&#x27;,
+  &#x27;json.ignore-parse-errors&#x27; = &#x27;true&#x27;
+);
+
+CREATE TEMPORARY TABLE order_events_sink (
+  order_id   STRING,
+  user_id    BIGINT,
+  sku        STRING,
+  amount     DECIMAL(10, 2),
+  status     STRING,
+  city       STRING,
+  event_time TIMESTAMP,
+  PRIMARY KEY (order_id) NOT ENFORCED
+) WITH (
+  &#x27;connector&#x27; = &#x27;starrocks&#x27;,
+<span class="hl">  &#x27;jdbc-url&#x27; = &#x27;jdbc:mysql://${secret_values.sr_host}:9030&#x27;,</span>
+<span class="hl">  &#x27;load-url&#x27; = &#x27;${secret_values.sr_host}:8030&#x27;,</span>
+<span class="hl">  &#x27;username&#x27; = &#x27;${secret_values.sr_user}&#x27;,</span>
+<span class="hl">  &#x27;password&#x27; = &#x27;${secret_values.sr_password}&#x27;,</span>
+  &#x27;database-name&#x27; = &#x27;demo&#x27;,
+  &#x27;table-name&#x27; = &#x27;order_events&#x27;,
+  &#x27;sink.properties.format&#x27; = &#x27;json&#x27;,
+  &#x27;sink.properties.strip_outer_array&#x27; = &#x27;true&#x27;,
+  &#x27;sink.buffer-flush.interval-ms&#x27; = &#x27;5000&#x27;
+);
+
+INSERT INTO order_events_sink
+SELECT orderId, userId, sku, amount, status, city,
+       TO_TIMESTAMP(FROM_UNIXTIME(eventTime / 1000))
+FROM order_events_src;</code></pre>
+<ul>
+<li>占位符只能写在 <code>WITH</code> 选项的值里，名称是密钥 JSON 里的键。</li>
+<li>StarRocks 结果表必须带 <code>sink.properties.format</code> 和 <code>sink.properties.strip_outer_array</code> 这两行。</li>
+<li>脚本里可以用 <code>SET</code>、<code>CREATE</code>、<code>INSERT</code> 等语句，不能有 <code>SELECT</code> 这类查询语句；多条 <code>INSERT</code> 会合并成一个作业。文件编码用 UTF-8。</li>
+<li>示例连的是 MSK 的明文监听端口（9092，不认证）。IAM 或 SASL/SCRAM 认证的写法见下面的折叠块。</li>
+</ul>
+<details><summary>MSK 用 IAM 或 SASL/SCRAM 认证时，Kafka 源表多出的几行</summary>
+<p><b>IAM 认证</b>（bootstrap 地址用 9098 端口，服务角色要有 <code>kafka-cluster:*</code> 的相应权限）：</p>
+<pre><code>  &#x27;properties.security.protocol&#x27; = &#x27;SASL_SSL&#x27;,
+  &#x27;properties.sasl.mechanism&#x27; = &#x27;AWS_MSK_IAM&#x27;,
+  &#x27;properties.sasl.jaas.config&#x27; = &#x27;software.amazon.msk.auth.iam.IAMLoginModule required;&#x27;,
+  &#x27;properties.sasl.client.callback.handler.class&#x27; = &#x27;software.amazon.msk.auth.iam.IAMClientCallbackHandler&#x27;,</code></pre>
+<p><b>SASL/SCRAM</b>（bootstrap 地址用 9096 端口，用户名和密码放在密钥里）：</p>
+<pre><code>  &#x27;properties.security.protocol&#x27; = &#x27;SASL_SSL&#x27;,
+  &#x27;properties.sasl.mechanism&#x27; = &#x27;SCRAM-SHA-512&#x27;,
+  &#x27;properties.sasl.jaas.config&#x27; = &#x27;org.apache.kafka.common.security.scram.ScramLoginModule required username=&quot;${secret_values.kafka_user}&quot; password=&quot;${secret_values.kafka_password}&quot;;&#x27;,</code></pre>
+</details>
+<h3 id="usage-secrets">密钥</h3>
+<p>在 Secrets Manager 里建「其他类型的密钥」，内容是一个 JSON 对象，键名就是占位符的名称。示例脚本用到两个密钥：</p>
+<pre><code>{&quot;kafka_servers&quot;: &quot;b-1.&lt;集群&gt;.kafka.&lt;区域&gt;.amazonaws.com:9092,b-2.&lt;集群&gt;.kafka.&lt;区域&gt;.amazonaws.com:9092&quot;}</code></pre>
+<pre><code>{&quot;sr_host&quot;: &quot;&lt;FE 的地址&gt;&quot;, &quot;sr_user&quot;: &quot;&lt;写入用的账号&gt;&quot;, &quot;sr_password&quot;: &quot;&lt;密码&gt;&quot;}</code></pre>
+</section>
+
+<section id="prep"><h2>3　提交前的准备</h2>
+<div class="tablebox"><table class="check"><thead><tr><th>项目</th><th>要求</th></tr></thead><tbody>
+<tr><td>S3</td><td>把 JAR 传到桶里（例如 <code>jars/</code>），SQL 脚本传到 <code>jobs/</code>。建议开启桶的版本控制（不开也能用，见<a href="#usage-props">第 2 节</a>）。</td></tr>
+<tr><td>密钥</td><td>按<a href="#usage-secrets">上一节</a>建好。</td></tr>
+<tr><td>StarRocks 目标表</td><td>先建好，作业不会自动建表。写入账号需要目标表的 <code>SELECT, INSERT, UPDATE, DELETE</code> 权限。</td></tr>
+<tr><td>MSF 服务角色</td><td>信任 <code>kinesisanalytics.amazonaws.com</code>；能读 S3 上的 JAR 和脚本（含 <code>s3:GetObjectVersion</code>）、读上面的密钥、写 CloudWatch 日志、在 VPC 里创建网卡。策略模板见下面的折叠块。</td></tr>
+<tr><td>网络</td><td>应用所在的子网和安全组能访问 MSK（9092）、StarRocks FE（9030、8030）和每个 BE/CN 节点（8040），以及 S3 和 Secrets Manager（NAT 或 VPC Endpoint）。</td></tr>
+<tr><td>日志流</td><td>在 CloudWatch 里建一个日志组和日志流，服务角色对它有写权限。</td></tr>
+</tbody></table></div>
+<details><summary>MSF 服务角色的权限策略模板</summary>
+<p>把尖括号里的内容换成实际值。三条 <code>MskIamAuthOnly…</code> 只在 MSK 用 IAM 认证时需要。</p>
+<pre><code>{
+  &quot;Version&quot;: &quot;2012-10-17&quot;,
+  &quot;Statement&quot;: [
+    {&quot;Sid&quot;: &quot;ReadJarAndSqlScripts&quot;, &quot;Effect&quot;: &quot;Allow&quot;,
+     &quot;Action&quot;: [&quot;s3:GetObject&quot;, &quot;s3:GetObjectVersion&quot;],
+     &quot;Resource&quot;: [&quot;arn:aws:s3:::&lt;BUCKET&gt;/jars/*&quot;, &quot;arn:aws:s3:::&lt;BUCKET&gt;/jobs/*&quot;]},
+    {&quot;Sid&quot;: &quot;ReadSecrets&quot;, &quot;Effect&quot;: &quot;Allow&quot;,
+     &quot;Action&quot;: &quot;secretsmanager:GetSecretValue&quot;,
+     &quot;Resource&quot;: &quot;arn:aws:secretsmanager:&lt;REGION&gt;:&lt;ACCOUNT_ID&gt;:secret:&lt;SECRET_PREFIX&gt;/*&quot;},
+    {&quot;Sid&quot;: &quot;WriteLogs&quot;, &quot;Effect&quot;: &quot;Allow&quot;,
+     &quot;Action&quot;: [&quot;logs:PutLogEvents&quot;, &quot;logs:DescribeLogStreams&quot;],
+     &quot;Resource&quot;: &quot;arn:aws:logs:&lt;REGION&gt;:&lt;ACCOUNT_ID&gt;:log-group:&lt;LOG_GROUP&gt;:log-stream:*&quot;},
+    {&quot;Sid&quot;: &quot;DescribeLogGroups&quot;, &quot;Effect&quot;: &quot;Allow&quot;,
+     &quot;Action&quot;: &quot;logs:DescribeLogGroups&quot;,
+     &quot;Resource&quot;: &quot;arn:aws:logs:&lt;REGION&gt;:&lt;ACCOUNT_ID&gt;:log-group:*&quot;},
+    {&quot;Sid&quot;: &quot;VpcDescribe&quot;, &quot;Effect&quot;: &quot;Allow&quot;,
+     &quot;Action&quot;: [&quot;ec2:DescribeVpcs&quot;, &quot;ec2:DescribeSubnets&quot;, &quot;ec2:DescribeSecurityGroups&quot;, &quot;ec2:DescribeDhcpOptions&quot;, &quot;ec2:DescribeNetworkInterfaces&quot;],
+     &quot;Resource&quot;: &quot;*&quot;},
+    {&quot;Sid&quot;: &quot;VpcNetworkInterfaces&quot;, &quot;Effect&quot;: &quot;Allow&quot;,
+     &quot;Action&quot;: [&quot;ec2:CreateNetworkInterface&quot;, &quot;ec2:CreateNetworkInterfacePermission&quot;, &quot;ec2:DeleteNetworkInterface&quot;],
+     &quot;Resource&quot;: &quot;*&quot;},
+<span class="hl">    {&quot;Sid&quot;: &quot;MskIamAuthOnlyConnect&quot;, &quot;Effect&quot;: &quot;Allow&quot;,</span>
+     &quot;Action&quot;: [&quot;kafka-cluster:Connect&quot;, &quot;kafka-cluster:DescribeCluster&quot;],
+     &quot;Resource&quot;: &quot;arn:aws:kafka:&lt;REGION&gt;:&lt;ACCOUNT_ID&gt;:cluster/&lt;MSK_CLUSTER_NAME&gt;/*&quot;},
+<span class="hl">    {&quot;Sid&quot;: &quot;MskIamAuthOnlyRead&quot;, &quot;Effect&quot;: &quot;Allow&quot;,</span>
+     &quot;Action&quot;: [&quot;kafka-cluster:DescribeTopic&quot;, &quot;kafka-cluster:ReadData&quot;],
+     &quot;Resource&quot;: &quot;arn:aws:kafka:&lt;REGION&gt;:&lt;ACCOUNT_ID&gt;:topic/&lt;MSK_CLUSTER_NAME&gt;/*&quot;},
+<span class="hl">    {&quot;Sid&quot;: &quot;MskIamAuthOnlyGroups&quot;, &quot;Effect&quot;: &quot;Allow&quot;,</span>
+     &quot;Action&quot;: [&quot;kafka-cluster:DescribeGroup&quot;, &quot;kafka-cluster:AlterGroup&quot;],
+     &quot;Resource&quot;: &quot;arn:aws:kafka:&lt;REGION&gt;:&lt;ACCOUNT_ID&gt;:group/&lt;MSK_CLUSTER_NAME&gt;/*&quot;}
+  ]
+}</code></pre>
+</details>
+</section>
+
+<section id="submit"><h2>4　在控制台提交作业</h2>
+<h3 id="submit-create">4.1　创建应用</h3>
+<p><span class="step">1</span>打开 Managed Apache Flink 控制台，点「创建直播应用程序」（英文界面是 Create streaming application）。<b>Apache Flink 版本默认是 2.3，改选 1.20。</b></p>
+<figure class="shot"><a href="img/12_create_version.png"><img src="img/12_create_version.png" width="1377" height="207" alt="Apache Flink 版本选 1.20" loading="lazy"></a><figcaption>Apache Flink 版本选 1.20</figcaption></figure>
+<p><span class="step">2</span>填应用程序名称。访问权限<b>改选「从 Managed Service for Apache Flink 可以承担的 IAM 角色中进行选择」</b>，选准备好的服务角色。</p>
+<figure class="shot"><a href="img/13_create_name_role.png"><img src="img/13_create_name_role.png" width="1377" height="467" alt="应用名称和服务角色" loading="lazy"></a><figcaption>应用名称和服务角色</figcaption></figure>
+<p><span class="step">3</span>模板选「生产」。模板是 MSF 控制台自带的一组默认配置，选「生产」是为了开启快照（停止和更新时不丢数据）。这个模板还会顺带把<b>并行度设成 12、打开自动扩缩</b>。12 只是模板的起始值，不是这个作业需要的值：不改的话，应用会按 12 个并行度启动，占 13 个 KPU。第 5 步会把它改成作业实际需要的值。</p>
+<figure class="shot"><a href="img/15_create_template.png"><img src="img/15_create_template.png" width="1377" height="575" alt="控制台的「生产」模板预设的值：并行度 12，每个 KPU 的并行度 1，自动扩缩开启" loading="lazy"></a><figcaption>控制台的「生产」模板预设的值：并行度 12，每个 KPU 的并行度 1，自动扩缩开启</figcaption></figure>
+<p>然后点页面底部的「创建直播应用程序」。应用立即创建完成，状态是「就绪」。</p>
+<h3 id="submit-config">4.2　填配置</h3>
+<p>在应用页点「配置」。要改的是下面 5 处，其余保持默认。</p>
+<p><span class="step">4</span><b>应用程序代码位置</b>：桶填 <code>s3://&lt;桶名&gt;</code>，路径填 JAR 的对象键。</p>
+<figure class="shot"><a href="img/21_cfg_code.png"><img src="img/21_cfg_code.png" width="1377" height="452" alt="代码位置" loading="lazy"></a><figcaption>代码位置</figcaption></figure>
+<p><span class="step">5</span><b>扩展</b>：把模板带来的并行度 12 改成作业需要的值，<b>同时取消勾选「开启自动扩缩」</b>。</p>
+<figure class="shot"><a href="img/23_cfg_scaling.png"><img src="img/23_cfg_scaling.png" width="1377" height="480" alt="并行度和自动扩缩" loading="lazy"></a><figcaption>并行度和自动扩缩</figcaption></figure>
+<div class="warn"><p><b>并行度怎么填。</b>并行度是 Flink 同时处理数据的线程数。读 Kafka 的作业，并行度不要超过 topic 的分区数，多出来的线程没有分区可读。数据量小从 1 开始；消费跟不上（<code>records_lag_max</code> 持续增长）再往上加。</p>
+<p>截图里填的是 1，因为示例的 topic <code>demo-order-events</code> 只有 2 个分区、数据量很小。生产作业按上面的方法自己定。</p>
+<p><b>费用。</b>MSF 按 KPU 计费（1 个 KPU 是 1 vCPU 加 4 GB 内存），KPU 数 = 并行度 ÷ 每个 KPU 的并行度（默认 1），再加 1 个。并行度 1 是 2 个 KPU，模板默认的 12 是 13 个 KPU。</p>
+<p><b>为什么要关自动扩缩。</b>开着时，只把并行度改小不会生效，应用仍按 12 启动和计费。</p></div>
+<p><span class="step">6</span><b>记录和监控</b>：日志流选「使用自定义日志流」，填准备好的日志流 ARN。</p>
+<figure class="shot"><a href="img/24_cfg_logging.png"><img src="img/24_cfg_logging.png" width="1377" height="836" alt="自定义日志流" loading="lazy"></a><figcaption>自定义日志流</figcaption></figure>
+<p><span class="step">7</span><b>联网</b>：选「基于 Amazon MSK 集群的 VPC 配置」并选中集群，VPC、子网和安全组自动带出。StarRocks 在别的子网时改选「自定义 VPC 配置」。</p>
+<figure class="shot"><a href="img/25_cfg_network.png"><img src="img/25_cfg_network.png" width="1377" height="733" alt="按 MSK 集群选网络" loading="lazy"></a><figcaption>按 MSK 集群选网络</figcaption></figure>
+<p><span class="step">8</span><b>运行时系统属性</b>：点「添加新项目」，按<a href="#usage-props">第 2 节的表</a>填写（用 <code>versionId</code> 时 4 行，不用时 3 行）。然后点页面最底部的「保存更改」。</p>
+<figure class="shot"><a href="img/26_cfg_properties.png"><img src="img/26_cfg_properties.png" width="1377" height="397" alt="运行时属性" loading="lazy"></a><figcaption>运行时属性（这里用了 versionId）</figcaption></figure>
+<h3 id="submit-run">4.3　运行</h3>
+<p><span class="step">9</span>回到应用页点「运行」，保持默认的「使用最新快照运行」，再点「运行」。2–3 分钟后状态变为「正在运行」。</p>
+<figure class="shot"><a href="img/34_running.png"><img src="img/34_running.png" width="1440" height="640" alt="应用正在运行" loading="lazy"></a><figcaption>应用正在运行</figcaption></figure>
+<p class="small">如果 3–4 分钟后状态回到了「就绪」，说明配置或脚本有错，原因写在 CloudWatch 日志里（SQL 的错误带行号），改正后再运行。</p>
+</section>
+
+<section id="verify"><h2>5　确认数据在写入</h2>
+<p>用任意 MySQL 客户端连 StarRocks，隔几秒查一次，行数和最新时间应该在增长：</p>
+<pre><code>SELECT COUNT(*) AS row_count, MAX(event_time) AS latest_event
+FROM demo.order_events;</code></pre>
+<p>CloudWatch 日志里有一行记录了这次实际读到的文件、版本和 SHA-256，可以用来核对：</p>
+<pre><code>Loaded Flink SQL script from s3://&lt;桶名&gt;/jobs/demo-order-events.sql?versionId=6C1aEEN.60pc3BqFUXN.CtlDnNVJeIvq
+(served version 6C1aEEN.60pc3BqFUXN.CtlDnNVJeIvq, etag &quot;0817e9b9…&quot;, 1426 bytes, sha256 30f76fd0…):
+0 option(s), 2 definition statement(s), 1 INSERT(s), 4 secret placeholder(s) resolved</code></pre>
+<p class="small">应用状态是「正在运行」不代表数据一定在写入：StarRocks 连不上时作业会不断自动重启，而状态不变。建议对 CloudWatch 指标 <code>fullRestarts</code> 有增长配置告警。</p>
+</section>
+
+<section id="update"><h2>6　修改 SQL、停止和启动</h2>
+<p><b>上线新版本的 SQL</b>：</p>
+<ol>
+<li>上传新脚本。用 <code>versionId</code> 的：以同样的文件名上传，在对象的「版本」页签里复制新的版本 ID。不用 <code>versionId</code> 的：以新的文件名上传，例如 <code>jobs/demo-order-events-v2.sql</code>。</li>
+<li>在 MSF 应用的「配置」→「运行时系统属性」里，把 <code>versionId</code> 换成新的版本 ID，或者把 <code>key</code> 换成新的文件名。</li>
+<li>还原配置保持默认的「使用最新快照更新」，点「保存更改」。</li>
+</ol>
+<figure class="shot"><a href="img/44_update_properties.png"><img src="img/44_update_properties.png" width="1377" height="397" alt="只改 versionId 这一行" loading="lazy"></a><figcaption>只改 versionId 这一行</figcaption></figure>
+<p>MSF 会自动做快照、用新脚本从快照恢复，约 3.5 分钟后回到「正在运行」，期间的数据不丢不重。只上传文件、不改属性，运行中的作业不会换脚本。退回旧版本是同样的操作，把 <code>versionId</code> 或 <code>key</code> 改回去。</p>
+<ul>
+<li><b>新脚本有错时</b>：控制台创建的应用默认开启「自动系统回滚」，更新失败后会自动退回上一个版本继续运行（约 7 分钟）。</li>
+<li><b>停止和启动</b>：点「停止」（约 50 秒，自动做快照）；再次「运行」时保持「使用最新快照运行」，作业从停止的位置继续。</li>
+<li>上面的更新方式适用于加字段这类不改变作业结构的修改。改动 JOIN、聚合等逻辑前，请先在测试应用上验证能否从快照恢复。</li>
+</ul>
+</section>
+</main></div><script>
+(function () {
+  var links = [].slice.call(document.querySelectorAll('.toc a'));
+  var targets = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+  function update() {
+    var y = window.scrollY + 90, cur = 0;
+    for (var i = 0; i < targets.length; i++) { if (targets[i] && targets[i].getBoundingClientRect().top + window.scrollY <= y) cur = i; }
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) cur = targets.length - 1;
+    links.forEach(function (a, i) { a.classList.toggle('active', i === cur); });
+    var a = links[cur], box = a.parentNode.parentNode;
+    if (box.scrollHeight > box.clientHeight) { var r = a.getBoundingClientRect(), b = box.getBoundingClientRect(); if (r.top < b.top + 40 || r.bottom > b.bottom - 40) box.scrollTop += r.top - b.top - box.clientHeight / 2; }
+  }
+  var t; window.addEventListener('scroll', function () { clearTimeout(t); t = setTimeout(update, 40); }, { passive: true });
+  window.addEventListener('load', update); update();
+})();
+</script></body></html>

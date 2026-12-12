@@ -1,0 +1,7 @@
+source:
+  type: mysql
+  hostname: 127.0.0.1
+  password: Hard:Coded: Pa55w0rd
+   tables: app_db.orders
+sink:
+  type: starrocks

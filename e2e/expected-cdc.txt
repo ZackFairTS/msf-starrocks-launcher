@@ -1,0 +1,9 @@
+ods_orders_i_rt
+1	2026-12-08	2026-12-08 01:00:00	10.00	seed-1
+2	2026-12-09	2026-12-08 18:30:00	22.22	updated-2
+4	2026-12-10	2026-12-09 16:10:00	40.00	stream-4
+ods_customers_i_rt
+1	Alice	platinum	NULL
+3	東京🚄	bronze	NULL
+4	Dora	gold	NULL
+5	Eve	silver	eve@example.com

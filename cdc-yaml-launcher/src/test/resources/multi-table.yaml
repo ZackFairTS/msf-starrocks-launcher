@@ -1,0 +1,42 @@
+# Author:         someone
+# Description:    multi-table pipeline with transform and route; ${secret_values.only_in_comment} must be ignored
+
+source:
+  type: mysql
+  hostname: ${secret_values.mysql_host}
+  port: ${secret_values.mysql_port}
+  username: ${secret_values.mysql_user}
+  password: '${secret_values.mysql_password}'
+  tables: app_db.orders,app_db.customers
+  server-id: 101-110
+  scan.startup.mode: initial
+  server-time-zone: UTC
+  debezium.snapshot.mode: when_needed
+  debezium.snapshot.locking.mode: none
+  heartbeat.interval: 60s
+  include-comments.enabled: true
+  #（可选）同步增量阶段新创建的表的数据
+  scan.newly-added-table.enabled: true
+  scan.parse.online.schema.changes.enabled: true
+
+sink:
+  type: starrocks
+  name: StarRocks Sink
+  jdbc-url: jdbc:mysql://${secret_values.sr_host}:9030
+  load-url: ${secret_values.sr_host}:8030
+  username: ${secret_values.sr_user}
+  password: '${secret_values.sr_password}'
+  table.create.properties.replication_num: 3
+  sink.properties.warehouse: flink
+
+transform:
+    - source-table: app_db.orders
+      projection:   id, TO_DATE(timestampadd(hour, 8, create_time)) as `day`, amount
+
+route:
+   - source-table: app_db.orders
+     sink-table: ods.orders
+   - source-table: app_db.customers
+     sink-table: ods.customers
+pipeline:
+  name: multi-table

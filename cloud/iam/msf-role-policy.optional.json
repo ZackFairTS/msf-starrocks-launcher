@@ -1,0 +1,9 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {"Sid": "DecryptSecrets", "Effect": "Allow", "Action": "kms:Decrypt", "Resource": "arn:aws:kms:${REGION}:${ACCOUNT}:key/${KMS_KEY_ID}"},
+    {"Sid": "CrossRegionJobs", "Effect": "Allow", "Action": ["s3:GetObject", "s3:GetObjectVersion"], "Resource": "arn:aws:s3:::${OTHER_REGION_BUCKET}/jobs/*"},
+    {"Sid": "CrossRegionSecrets", "Effect": "Allow", "Action": "secretsmanager:GetSecretValue", "Resource": "arn:aws:secretsmanager:${OTHER_REGION}:${ACCOUNT}:secret:${SECRET_PREFIX}*"},
+    {"Sid": "CrossRegionDecrypt", "Effect": "Allow", "Action": "kms:Decrypt", "Resource": "arn:aws:kms:${OTHER_REGION}:${ACCOUNT}:key/${OTHER_REGION_KMS_KEY_ID}"}
+  ]
+}

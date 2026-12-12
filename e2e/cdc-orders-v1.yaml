@@ -1,0 +1,45 @@
+# CDC YAML pipeline: two MySQL tables -> StarRocks with transform and route. Secrets come from ${secret_values.*}.
+source:
+  type: mysql
+  hostname: ${secret_values.mysql_host}
+  port: ${secret_values.mysql_port}
+  username: ${secret_values.mysql_user}
+  password: '${secret_values.mysql_password}'
+  tables: app_db.orders,app_db.customers
+  server-id: 101-110
+  scan.startup.mode: initial
+  server-time-zone: UTC
+  debezium.snapshot.mode: when_needed
+  debezium.snapshot.locking.mode: none
+  heartbeat.interval: 60s
+  include-comments.enabled: true
+  scan.newly-added-table.enabled: true
+  scan.parse.online.schema.changes.enabled: true
+  # local MySQL 8.4 without TLS uses caching_sha2_password; RDS with TLS does not need this
+  jdbc.properties.allowPublicKeyRetrieval: true
+  debezium.database.allowPublicKeyRetrieval: true
+
+sink:
+  type: starrocks
+  name: StarRocks Sink
+  jdbc-url: jdbc:mysql://${secret_values.sr_host}:9030
+  load-url: ${secret_values.sr_host}:8030
+  username: ${secret_values.sr_user}
+  password: '${secret_values.sr_password}'
+  # single-BE test cluster; production uses 3
+  table.create.properties.replication_num: 1
+
+transform:
+  - source-table: app_db.orders
+    projection: id, TO_DATE(timestampadd(hour, 8, create_time)) as `day`, create_time, amount, note
+    primary-keys: id
+
+route:
+  - source-table: app_db.orders
+    sink-table: ods.ods_orders_i_rt
+  - source-table: app_db.customers
+    sink-table: ods.ods_customers_i_rt
+
+pipeline:
+  name: e2e-cdc-mysql2sr
+  parallelism: 1

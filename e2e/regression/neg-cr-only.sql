@@ -1,0 +1,1 @@
+-- CR-only line endingsCREATE TEMPORARY TABLE src (`event_id` STRING) WITH ('connector' = 'datagen');CREATE TEMPORARY TABLE snk (`event_id` STRING) WITH ('connector' = 'blackhole');INSERT INTO snk SELECT event_id FROM src;-- the statement below must not disappear into this commentSELECT 1;

@@ -1,0 +1,9 @@
+# build output
+target/
+dependency-reduced-pom.xml
+__pycache__/
+*.pyc
+.idea/
+*.iml
+.vscode/
+

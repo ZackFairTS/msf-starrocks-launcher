@@ -1,0 +1,7 @@
+{"appId":16,"eventId":"e1","eventName":"play","eventExtra":"{\"ecpm\":\"1.5\"}","serverTime":1765238400000}
+{"appId":16,"eventId":"e2","eventName":"click","eventExtra":"中文 ✓","serverTime":1765238401000}
+{"appId":16,"eventId":"e3","eventName":"pay","eventExtra":"has\ttab, comma","serverTime":1765238402000}
+{"appId":16,"eventId":"e4","eventName":"click","eventExtra":null,"serverTime":1765238403000}
+this line is not json and must be skipped
+{"appId":16,"eventId":"e1","eventName":"play","eventExtra":"{\"ecpm\":\"2.5\"}","serverTime":1765238400000}
+{"appId":16,"eventName":"collect","serverTime":1765238404000}

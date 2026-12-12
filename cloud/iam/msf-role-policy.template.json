@@ -1,0 +1,32 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {"Sid": "ReadJarAndJobDefinitions", "Effect": "Allow",
+     "Action": ["s3:GetObject", "s3:GetObjectVersion"],
+     "Resource": ["arn:aws:s3:::${BUCKET}/jars/*", "arn:aws:s3:::${BUCKET}/jobs/*"]},
+    {"Sid": "ReadSecrets", "Effect": "Allow",
+     "Action": "secretsmanager:GetSecretValue",
+     "Resource": "arn:aws:secretsmanager:${REGION}:${ACCOUNT}:secret:${SECRET_PREFIX}*"},
+    {"Sid": "WriteLogs", "Effect": "Allow",
+     "Action": ["logs:PutLogEvents", "logs:DescribeLogStreams"],
+     "Resource": "arn:aws:logs:${REGION}:${ACCOUNT}:log-group:${LOG_GROUP}:log-stream:*"},
+    {"Sid": "DescribeLogGroups", "Effect": "Allow",
+     "Action": "logs:DescribeLogGroups",
+     "Resource": "arn:aws:logs:${REGION}:${ACCOUNT}:log-group:*"},
+    {"Sid": "VpcDescribe", "Effect": "Allow",
+     "Action": ["ec2:DescribeVpcs", "ec2:DescribeSubnets", "ec2:DescribeSecurityGroups", "ec2:DescribeDhcpOptions", "ec2:DescribeNetworkInterfaces"],
+     "Resource": "*"},
+    {"Sid": "VpcNetworkInterfaces", "Effect": "Allow",
+     "Action": ["ec2:CreateNetworkInterface", "ec2:CreateNetworkInterfacePermission", "ec2:DeleteNetworkInterface"],
+     "Resource": "*"},
+    {"Sid": "MskIamConnect", "Effect": "Allow",
+     "Action": ["kafka-cluster:Connect", "kafka-cluster:DescribeCluster"],
+     "Resource": "arn:aws:kafka:${REGION}:${ACCOUNT}:cluster/${MSK_CLUSTER}/*"},
+    {"Sid": "MskIamRead", "Effect": "Allow",
+     "Action": ["kafka-cluster:DescribeTopic", "kafka-cluster:ReadData"],
+     "Resource": "arn:aws:kafka:${REGION}:${ACCOUNT}:topic/${MSK_CLUSTER}/*"},
+    {"Sid": "MskIamGroups", "Effect": "Allow",
+     "Action": ["kafka-cluster:DescribeGroup", "kafka-cluster:AlterGroup"],
+     "Resource": "arn:aws:kafka:${REGION}:${ACCOUNT}:group/${MSK_CLUSTER}/*"}
+  ]
+}
