@@ -1,0 +1,60 @@
+# MySQL（RDS MySQL 8.x）多表 -> StarRocks，用 cdc-yaml-launcher 运行。
+# ${secret_values.名称} 在启动时换成 Secrets Manager 里同名键的值，需要两个密钥，见 README「CDC YAML 作业的不同之处」。
+# 先把表名、库名和 route 改成自己的，再上传到 S3。
+source:
+  type: mysql
+  hostname: ${secret_values.mysql_host}
+  port: ${secret_values.mysql_port}
+  username: ${secret_values.mysql_user}
+  password: '${secret_values.mysql_password}'
+  # 要同步的表：库名.表名，逗号分隔；也可以写正则，例如 shop.\.* 表示整库
+  tables: shop.orders,shop.order_items,shop.users
+  # 每个作业用一段不重复的 server-id，段的长度不小于 pipeline.parallelism
+  server-id: 5401-5410
+  scan.startup.mode: initial
+  server-time-zone: UTC
+  debezium.snapshot.mode: when_needed
+  debezium.snapshot.locking.mode: none
+  heartbeat.interval: 60s
+  include-comments.enabled: true
+  # 作业运行期间新建、并且匹配 tables 的表，也会先全量再增量
+  scan.newly-added-table.enabled: true
+  scan.parse.online.schema.changes.enabled: true
+  # RDS MySQL 8.x 默认用 caching_sha2_password，需要走 TLS
+  jdbc.properties.useSSL: true
+  jdbc.properties.requireSSL: true
+  debezium.database.ssl.mode: required
+
+sink:
+  type: starrocks
+  name: StarRocks Sink
+  jdbc-url: jdbc:mysql://${secret_values.sr_host}:9030
+  load-url: ${secret_values.sr_host}:8030
+  username: ${secret_values.sr_user}
+  password: '${secret_values.sr_password}'
+  # 自动建表时的副本数，按集群节点数设置
+  table.create.properties.replication_num: 3
+  # 存算分离集群需要指定写入用的 warehouse 时，去掉下一行的注释
+  # sink.properties.warehouse: default_warehouse
+
+transform:
+  # 例：在 orders 上加一个按北京时间算的日期列 day
+  - source-table: shop.orders
+    projection: \*, TO_DATE(timestampadd(hour, 8, create_time)) as `day`
+  # 例：表里有 MySQL SET 类型的列时，StarRocks sink 不支持，作业会失败（Unsupported CDC data type ARRAY<STRING>），
+  # 用 projection 列出除该列以外的列
+  # - source-table: shop.some_table
+  #   projection: id, col_a, col_b
+
+route:
+  - source-table: shop.orders
+    sink-table: ods_shop.orders
+  - source-table: shop.order_items
+    sink-table: ods_shop.order_items
+  - source-table: shop.users
+    sink-table: ods_shop.users
+
+pipeline:
+  name: mysql-to-starrocks-shop
+  # CDC 作业的并行度只看这里。MSF「扩展」里的并行度填同一个值，并关闭自动扩缩
+  parallelism: 2

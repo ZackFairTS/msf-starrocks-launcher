@@ -34,7 +34,8 @@ JAR 在 [v1.0.0 Release](../../releases/tag/v1.0.0)，文件名末尾是 SHA-256
 | `launcher-common/` | 两个启动器共用的代码：读运行时属性、读 S3、读 Secrets Manager、替换占位符、遮蔽密钥 |
 | `build/` | 构建时运行的两个检查和修补程序 |
 | `cloud/iam/` | MSF 服务角色的权限策略模板 |
-| `e2e/` | 本地端到端测试和示例作业定义（CDC YAML、Kafka SQL、MySQL-CDC SQL） |
+| `examples/` | CDC YAML 示例（MySQL → StarRocks） |
+| `e2e/` | 本地端到端测试用的作业定义和脚本 |
 | `docs/` | 控制台操作文档和参考文档（见文末“更多文档”） |
 
 同一份使用说明的 HTML 版（附示例 SQL 和服务角色策略）在 [`docs/msf-kafka-console-guide/`](docs/msf-kafka-console-guide/)，克隆后用浏览器打开 `index.html`。
@@ -206,7 +207,19 @@ MSF 会自动做快照、用新脚本从快照恢复，约 3.5 分钟后回到�
 控制台步骤和上面一样，下面几处不同：
 
 - **JAR**：代码位置填 `cdc-yaml-launcher-3.7.0-1.20-4d507811.jar` 的对象键。
-- **作业定义**：一份 Flink CDC YAML，占位符写在 YAML 的值里。可以参考 [`e2e/cdc-orders-v1.yaml`](e2e/cdc-orders-v1.yaml)（两张 MySQL 表 → StarRocks，带 transform 和 route）。连 RDS MySQL 8.4 时要加的 SSL 选项见[迁移说明](docs/migrate-from-vvr.md#cdc-yaml)。
+- **作业定义**：一份 Flink CDC YAML，地址、账号和密码写成占位符。从示例 [`examples/mysql-to-starrocks.yaml`](examples/mysql-to-starrocks.yaml) 开始改：RDS MySQL 8.x 多表 → StarRocks，已带 TLS 选项、transform 和 route。把 `tables`、`route` 换成自己的库表，再上传到 S3。
+  - 源表里有 MySQL `SET` 类型的列时，作业会失败（`Unsupported CDC data type ARRAY<STRING>`），`CAST` 也不行，要用 transform 的 `projection` 去掉这一列，示例里有写法。其他源库要求见[迁移说明](docs/migrate-from-vvr.md#cdc-yaml)和[运维要点](docs/operations.md#源库侧mysql-cdc)。
+- **密钥**：示例 YAML 用到 7 个占位符，建两个密钥（「其他类型的密钥」，明文选项卡里填 JSON），名称自定，例如 `flink/mysql` 和 `flink/starrocks`：
+
+  ```json
+  {"mysql_host": "<RDS 终端节点>", "mysql_port": 3306, "mysql_user": "<CDC 账号>", "mysql_password": "<密码>"}
+  ```
+
+  ```json
+  {"sr_host": "<FE 的地址>", "sr_user": "<写入用的账号>", "sr_password": "<密码>"}
+  ```
+
+  键名要和 YAML 里 `${secret_values.键名}` 的一致。MySQL 账号的权限：`GRANT SELECT, SHOW DATABASES, REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO ...`（示例 YAML 设了 `debezium.snapshot.locking.mode: none`，不需要 `RELOAD`）；StarRocks 账号的权限：`CREATE DATABASE ON CATALOG default_catalog`、`CREATE TABLE ON ALL DATABASES`，以及 `SELECT, INSERT, UPDATE, DELETE, ALTER ON ALL TABLES IN ALL DATABASES`（`ALTER` 用于同步源表的 DDL；目标库事先建好时可以不给 `CREATE DATABASE`）。规则见[作业定义的规则](docs/job-definition-rules.md#密钥)。
 - **运行时系统属性**：组 ID 换成 `CdcPipeline`，键相同。
 
   | 组 ID | 键 | 值 |
@@ -214,7 +227,7 @@ MSF 会自动做快照、用新脚本从快照恢复，约 3.5 分钟后回到�
   | `CdcPipeline` | `bucket` | YAML 所在的桶名 |
   | `CdcPipeline` | `key` | YAML 的对象键，例如 `jobs/orders-v1.yaml` |
   | `CdcPipeline` | `versionId` | 可选，YAML 的 S3 版本 ID，填法和换版本的做法同上 |
-  | `SecretValues` | `secretIds` | Secrets Manager 密钥的名称或 ARN，多个用逗号分隔 |
+  | `SecretValues` | `secretIds` | 上面两个密钥的名称或 ARN，用逗号分隔，例如 `flink/mysql,flink/starrocks` |
 
 - **并行度**：CDC 作业的并行度只看 YAML 里的 `pipeline.parallelism`（不写就是 1）。控制台「扩展」里的并行度要不小于 YAML 里的值，并取消勾选「开启自动扩缩」；要调并行度就改 YAML，再按上面的方法让应用换到新版 YAML。
 - **联网**：应用所在的子网和安全组要能访问 MySQL（3306）和 StarRocks；没有 MSK 时「联网」选「自定义 VPC 配置」，手工选 VPC、子网和安全组。
